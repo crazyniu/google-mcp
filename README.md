@@ -1,7 +1,7 @@
 # google-mcp
 
-一个本机运行的 MCP 服务（stdio），只做 [Composio](https://composio.dev) 做不了的部分：**AdMob**、**Google Play**，
-以及 **Google Analytics 4 的编辑**（Composio 的默认连接不能编辑）。Google Ads、Analytics 查询、YouTube、Drive 等走 Composio。
+一个本机运行的 MCP 服务（stdio），只做 [Composio](https://composio.dev) 没有的两个谷歌服务：**AdMob** 和 **Google Play**。
+Google Ads、Analytics、YouTube、Drive 等走 Composio；那边做不了的零星操作（如 Analytics 后台编辑）用浏览器完成。
 
 直接调 Google 官方 REST 接口，用账号主人自己的 OAuth 客户端授权。
 
@@ -9,7 +9,6 @@
 
 | 产品 | 只读 | 修改（默认只预览） |
 |---|---|---|
-| Analytics 4 | — | `ga_create_custom_dimension` `ga_create_custom_metric` `ga_create_key_event` |
 | AdMob | `admob_inventory` `admob_report` | `admob_create_ad_unit` |
 | Google Play | `play_overview` `play_reviews` `play_vitals` | `play_release` `play_update_listing` `play_upload_images` `play_reply_review` |
 
@@ -32,8 +31,8 @@
 1. 在一个 Google Cloud 项目里启用接口：
 
    ```bash
-   gcloud services enable analyticsadmin.googleapis.com admob.googleapis.com \
-     androidpublisher.googleapis.com playdeveloperreporting.googleapis.com --project <项目ID>
+   gcloud services enable admob.googleapis.com androidpublisher.googleapis.com \
+     playdeveloperreporting.googleapis.com --project <项目ID>
    ```
 
 2. 同一项目里建“桌面应用”类型的 OAuth 客户端，下载的 JSON 存为 `~/.config/google-mcp/client.json`（权限 600）。

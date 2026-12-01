@@ -1,10 +1,10 @@
 # google-mcp
 
-AdMob、Google Play、Analytics 4 编辑操作的本机 MCP 服务。用法见 `README.md`。
+AdMob 和 Google Play 的本机 MCP 服务。用法见 `README.md`。
 
 ## 硬性约束
 
-1. **只做 Composio 做不了或做不全的**：加新产品或工具前先查 Composio，那边够用就用那边的：Google Ads 和 Analytics 查询走 Composio，Analytics 只在这里做编辑。
+1. **只做 Composio 没有的**：加新产品前先查 Composio，那边有的就用那边的，权限不够的零星操作用浏览器完成，不在这里实现。
 2. **仓库是公开的**：账号 ID、发布商 ID、项目 ID、包名、邮箱、密钥、令牌、报表数据都不进仓库（示例用占位值）。它们放 `~/.config/google-mcp/`。
 3. 令牌和客户端密钥不打印、不写进错误信息和日志。
 4. 修改类工具：参数带 `apply: bool = False`，注解用 `WRITE`，执行后记 `changes.record`。能让服务端试运行的先试运行。
@@ -14,7 +14,7 @@ AdMob、Google Play、Analytics 4 编辑操作的本机 MCP 服务。用法见 `
 
 ## 结构
 
-`src/google_mcp/`：`server.py` 只放工具定义；`analytics.py` `admob.py` `play.py` 是各产品逻辑；`api.py` 是 HTTP 和错误；`auth.py` 授权。
+`src/google_mcp/`：`server.py` 只放工具定义；`admob.py` `play.py` 是各产品逻辑；`api.py` 是 HTTP 和错误；`auth.py` 授权。
 
 ## 测试
 

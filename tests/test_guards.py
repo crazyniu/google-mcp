@@ -4,7 +4,7 @@ import zipfile
 
 import pytest
 
-from google_mcp import admob, analytics, api, config, play
+from google_mcp import admob, api, config, play
 from google_mcp.errors import Refused
 
 
@@ -105,19 +105,6 @@ def test_ad_unit_preview_creates_nothing(fake, monkeypatch):
     monkeypatch.setattr(api, "paginate", lambda url, key, **k: [{"appId": "app"}] if key == "apps" else [])
     assert admob.create_ad_unit("app", "name", "banner", apply=False)["applied"] is False
     assert not any(c[0] == "POST" for c in fake.calls)
-
-
-def test_analytics_preview_creates_nothing(fake, monkeypatch):
-    monkeypatch.setattr(api, "paginate", lambda *a, **k: [])
-    assert analytics.create_custom_dimension("1", "build", "build", "event", apply=False)["applied"] is False
-    assert fake.calls == []
-
-
-def test_analytics_duplicate_dimension_refused(fake, monkeypatch):
-    monkeypatch.setattr(api, "paginate", lambda *a, **k: [{"parameterName": "build", "scope": "EVENT"}])
-    with pytest.raises(Refused):
-        analytics.create_custom_dimension("1", "build", "build", "EVENT", apply=True)
-    assert fake.calls == []
 
 
 def test_admob_micros_converted():

@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import admob, analytics, auth
+from . import admob, auth
 
 
 def _check() -> int:
@@ -18,10 +18,7 @@ def _check() -> int:
     print("缺少的授权范围：", [s.rsplit("/", 1)[-1] for s in missing] or "无")
     failed = 0
     # Play 接口没有“列出应用”，授权范围齐了就算通过。
-    probes = (
-        ("Analytics", lambda: f"{len(analytics.list_properties())} 个媒体资源"),
-        ("AdMob", lambda: f"{len(admob.inventory()['ad_units'])} 个广告位"),
-    )
+    probes = (("AdMob", lambda: f"{len(admob.inventory()['ad_units'])} 个广告位"),)
     for name, probe in probes:
         try:
             print(f"{name}: 正常，{probe()}")

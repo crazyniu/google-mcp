@@ -23,7 +23,6 @@ _PREFIX = "https://www.googleapis.com/auth/"
 SCOPES = [
     _PREFIX + name
     for name in (
-        "analytics.edit",
         "admob.readonly",
         "admob.report",
         "admob.monetization",
