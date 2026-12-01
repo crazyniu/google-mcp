@@ -1,4 +1,10 @@
 {
+  "ads": {
+    "customer_id": "1234567890",
+    "daily_budget_cap": 100,
+    "login_customer_id": null,
+    "api_version": "v26"
+  },
   "admob": {
     "publisher_id": "pub-0000000000000000"
   }

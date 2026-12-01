@@ -1,7 +1,7 @@
 [project]
 name = "google-mcp"
 version = "0.1.0"
-description = "MCP server for AdMob and Google Play"
+description = "MCP server for Google Ads, Google Analytics 4, AdMob and Google Play"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["mcp>=2.3,<3", "httpx2>=2.10"]

@@ -19,10 +19,13 @@ import httpx2
 from . import config
 
 _PREFIX = "https://www.googleapis.com/auth/"
-# 只申请本服务两个产品用得到的权限。
+# 只申请本服务这几个产品用得到的权限。
 SCOPES = [
     _PREFIX + name
     for name in (
+        "adwords",
+        "analytics.readonly",
+        "analytics.edit",
         "admob.readonly",
         "admob.report",
         "admob.monetization",

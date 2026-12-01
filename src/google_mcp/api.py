@@ -44,6 +44,11 @@ def describe_error(status: int, body: Any) -> str:
     for detail in error.get("details", []):
         if detail.get("reason") == "ACCESS_TOKEN_SCOPE_INSUFFICIENT":
             lines.append("授权范围不够：运行 `google-mcp auth start` 重新授权。")
+        for item in detail.get("errors", []):  # Google Ads 的逐条错误
+            elements = item.get("location", {}).get("fieldPathElements", [])
+            path = ".".join(p.get("fieldName", "") for p in elements)
+            code = ",".join(f"{k}={v}" for k, v in item.get("errorCode", {}).items())
+            lines.append(" | ".join(x for x in (item.get("message"), code, path) if x))
         for violation in detail.get("fieldViolations", []):
             lines.append(violation.get("description", ""))
     return "\n".join(line for line in lines if line)
