@@ -1,4 +1,4 @@
-"""Google Analytics 4：Data API 出报表，Admin API 管自定义维度、指标和关键事件。"""
+"""Google Analytics 4 的编辑操作：登记自定义维度、指标和关键事件。查询走 Composio。"""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from typing import Any
 from . import api, changes
 from .errors import Refused
 
-DATA = "https://analyticsdata.googleapis.com/v1beta"
 ADMIN = "https://analyticsadmin.googleapis.com/v1beta"
 SCOPES = ("EVENT", "USER", "ITEM")
 
@@ -31,88 +30,6 @@ def list_properties() -> list[dict[str, Any]]:
         for account in accounts
         for item in account.get("propertySummaries", [])
     ]
-
-
-def table(report: dict[str, Any]) -> list[dict[str, str]]:
-    """把 runReport 的响应拍平成 [{维度/指标名: 值}]。"""
-    dimensions = [h["name"] for h in report.get("dimensionHeaders", [])]
-    metrics = [h["name"] for h in report.get("metricHeaders", [])]
-    rows = []
-    for row in report.get("rows", []):
-        values = [v.get("value", "") for v in row.get("dimensionValues", [])]
-        values += [v.get("value", "") for v in row.get("metricValues", [])]
-        rows.append(dict(zip(dimensions + metrics, values, strict=True)))
-    return rows
-
-
-def run_report(
-    property_id: str,
-    metrics: list[str],
-    dimensions: list[str] | None = None,
-    start_date: str = "7daysAgo",
-    end_date: str = "yesterday",
-    dimension_filter: dict[str, Any] | None = None,
-    order_by: str | None = None,
-    limit: int = 100,
-) -> dict[str, Any]:
-    body: dict[str, Any] = {
-        "metrics": [{"name": m} for m in metrics],
-        "dimensions": [{"name": d} for d in dimensions or []],
-        "dateRanges": [{"startDate": start_date, "endDate": end_date}],
-        "limit": str(max(1, min(limit, 10_000))),
-    }
-    if dimension_filter:
-        body["dimensionFilter"] = dimension_filter
-    if order_by:
-        if order_by in metrics:
-            body["orderBys"] = [{"metric": {"metricName": order_by}, "desc": True}]
-        else:
-            body["orderBys"] = [{"dimension": {"dimensionName": order_by}}]
-    report = api.request("POST", f"{DATA}/{_property(property_id)}:runReport", json=body)
-    metadata = report.get("metadata", {})
-    return {
-        "rows": table(report),
-        "row_count": report.get("rowCount", 0),
-        "time_zone": metadata.get("timeZone"),
-        "currency": metadata.get("currencyCode"),
-        "sampled": bool(metadata.get("samplingMetadatas")),
-        "thresholded": bool(metadata.get("subjectToThresholding")),
-    }
-
-
-def realtime_report(
-    property_id: str, metrics: list[str], dimensions: list[str] | None = None, limit: int = 100
-) -> dict[str, Any]:
-    body = {
-        "metrics": [{"name": m} for m in metrics],
-        "dimensions": [{"name": d} for d in dimensions or []],
-        "limit": str(max(1, min(limit, 10_000))),
-    }
-    report = api.request("POST", f"{DATA}/{_property(property_id)}:runRealtimeReport", json=body)
-    return {"window": "最近 30 分钟", "rows": table(report), "row_count": report.get("rowCount", 0)}
-
-
-def metadata(property_id: str, search: str = "", custom_only: bool = False) -> dict[str, Any]:
-    body = api.request("GET", f"{DATA}/{_property(property_id)}/metadata")
-    needle = search.lower()
-
-    def pick(items: list[dict[str, Any]]) -> list[dict[str, str]]:
-        return [
-            {"apiName": i["apiName"], "uiName": i.get("uiName", "")}
-            for i in items
-            if (not custom_only or i.get("customDefinition"))
-            and (needle in i["apiName"].lower() or needle in i.get("uiName", "").lower())
-        ]
-
-    return {"dimensions": pick(body.get("dimensions", [])), "metrics": pick(body.get("metrics", []))}
-
-
-def settings(property_id: str) -> dict[str, Any]:
-    parent = f"{ADMIN}/{_property(property_id)}"
-    return {
-        key: api.paginate(f"{parent}/{key}", key, params={"pageSize": 200})
-        for key in ("dataStreams", "customDimensions", "customMetrics", "keyEvents")
-    }
 
 
 def _create(
