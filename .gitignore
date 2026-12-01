@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+# 凭据和账号配置只放 ~/.config/google-mcp/，不进仓库（本仓库公开）
+client*.json
+credentials*.json
+config.json
+pending.json
+*.jsonl
+.env*
