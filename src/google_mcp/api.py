@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import httpx2
@@ -42,15 +44,34 @@ def describe_error(status: int, body: Any) -> str:
     for detail in error.get("details", []):
         if detail.get("reason") == "ACCESS_TOKEN_SCOPE_INSUFFICIENT":
             lines.append("授权范围不够：运行 `google-mcp auth start` 重新授权。")
-        for item in detail.get("errors", []):  # Google Ads 的逐条错误
-            path = ".".join(
-                p.get("fieldName", "") for p in item.get("location", {}).get("fieldPathElements", [])
-            )
-            code = ",".join(f"{k}={v}" for k, v in item.get("errorCode", {}).items())
-            lines.append(" | ".join(x for x in (item.get("message"), code, path) if x))
         for violation in detail.get("fieldViolations", []):
             lines.append(violation.get("description", ""))
     return "\n".join(line for line in lines if line)
+
+
+def call(method: str, url: str, **kwargs: Any) -> httpx2.Response:
+    """带令牌发一次请求；4xx/5xx 和网络错误都变成 ApiError。"""
+    headers = kwargs.pop("headers", None) or {}
+    kwargs.setdefault("timeout", 90)
+    try:
+        token = auth.access_token()
+        response = send(method, url, headers={"Authorization": f"Bearer {token}", **headers}, **kwargs)
+    except auth.AuthError as error:
+        raise ApiError(str(error), sent=False) from None
+    except CONNECT_ERRORS as error:
+        raise ApiError(f"连不上 Google，请求没有发出：{error}", sent=False) from None
+    except httpx2.HTTPError as error:
+        raise ApiError(f"网络请求失败：{type(error).__name__} {error}") from None
+    if response.status_code >= 400:
+        raise ApiError(describe_error(response.status_code, _body(response)), response.status_code)
+    return response
+
+
+def _body(response: httpx2.Response) -> Any:
+    try:
+        return response.json() if response.content else {}
+    except ValueError:
+        return {"error": {"message": response.text[:500]}}
 
 
 def request(
@@ -61,29 +82,19 @@ def request(
     params: dict[str, Any] | None = None,
     headers: dict[str, str] | None = None,
 ) -> Any:
-    try:
-        token = auth.access_token()
-        response = send(
-            method,
-            url,
-            json=json,
-            params=params,
-            headers={"Authorization": f"Bearer {token}", **(headers or {})},
-            timeout=90,
-        )
-    except auth.AuthError as error:
-        raise ApiError(str(error), sent=False) from None
-    except CONNECT_ERRORS as error:
-        raise ApiError(f"连不上 Google，请求没有发出：{error}", sent=False) from None
-    except httpx2.HTTPError as error:
-        raise ApiError(f"网络请求失败：{type(error).__name__} {error}") from None
-    try:
-        body = response.json() if response.content else {}
-    except ValueError:
-        body = {"error": {"message": response.text[:500]}}
-    if response.status_code >= 400:
-        raise ApiError(describe_error(response.status_code, body), response.status_code)
-    return body
+    return _body(call(method, url, json=json, params=params, headers=headers))
+
+
+def upload(method: str, url: str, path: Path, content_type: str, params: dict[str, Any] | None = None) -> Any:
+    """分块读文件上传，不把大文件整个读进内存。"""
+
+    def chunks() -> Iterator[bytes]:
+        with path.open("rb") as handle:
+            while block := handle.read(1024 * 1024):
+                yield block
+
+    headers = {"Content-Type": content_type, "Content-Length": str(path.stat().st_size)}
+    return _body(call(method, url, content=chunks(), params=params, headers=headers, timeout=1800))
 
 
 def paginate(url: str, key: str, *, params: dict[str, Any] | None = None, limit: int = 2000) -> list[Any]:

@@ -6,6 +6,7 @@ import datetime
 from typing import Any
 
 from . import api, changes, config
+from .errors import Refused
 
 V1 = "https://admob.googleapis.com/v1"
 V1BETA = "https://admob.googleapis.com/v1beta"
@@ -18,10 +19,6 @@ FORMATS = {
     "NATIVE": ["RICH_MEDIA", "VIDEO"],
     "APP_OPEN": ["RICH_MEDIA", "VIDEO"],
 }
-
-
-class Refused(Exception):
-    pass
 
 
 def account() -> str:

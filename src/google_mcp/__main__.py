@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import admob, ads, analytics, auth
+from . import admob, auth
 
 
 def _check() -> int:
@@ -17,25 +17,22 @@ def _check() -> int:
     missing = [s for s in auth.SCOPES if s not in granted]
     print("缺少的授权范围：", [s.rsplit("/", 1)[-1] for s in missing] or "无")
     failed = 0
-    probes = (
-        ("Google Ads", lambda: f"{len(ads.list_accounts())} 个账号"),
-        ("Analytics", lambda: f"{len(analytics.list_properties())} 个媒体资源"),
-        ("AdMob", lambda: f"{len(admob.inventory()['ad_units'])} 个广告位"),
-    )
+    # Play 接口没有“列出应用”，授权范围齐了就算通过。
+    probes = (("AdMob", lambda: f"{len(admob.inventory()['ad_units'])} 个广告位"),)
     for name, probe in probes:
         try:
             print(f"{name}: 正常，{probe()}")
         except Exception as error:  # noqa: BLE001  自检要把三项都跑完
             failed += 1
             print(f"{name}: 失败，{str(error).splitlines()[0]}")
-    return 1 if failed else 0
+    return 1 if failed or missing else 0
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="google-mcp")
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("serve", help="启动 MCP 服务（默认）")
-    commands.add_parser("check", help="只读自检授权和三个接口")
+    commands.add_parser("check", help="只读自检授权和接口")
     auth_parser = commands.add_parser("auth", help="OAuth 授权")
     steps = auth_parser.add_subparsers(dest="step", required=True)
     start = steps.add_parser("start", help="打印授权链接")
