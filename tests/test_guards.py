@@ -101,6 +101,32 @@ def test_listing_preview_only_validates(fake):
     assert fake.commits() == []
 
 
+def test_new_language_preview_creates_in_edit_only(fake, monkeypatch):
+    real = fake.request
+
+    def request(method, url, **kw):
+        if method == "GET" and url.endswith("/listings/en-GB"):
+            raise api.ApiError("HTTP 404 NOT_FOUND", 404)
+        return real(method, url, **kw)
+
+    monkeypatch.setattr(api, "request", request)
+    r = play.update_listing(
+        "a.b", "en-GB", apply=False, title="t", short_description="s", full_description="f"
+    )
+    assert r["validated"] and r["current"] is None and r["change"].startswith("create listing")
+    puts = [c for c in fake.calls if c[0] == "PUT" and c[1].endswith("/listings/en-GB")]
+    assert puts and puts[0][3] == {
+        "language": "en-GB",
+        "title": "t",
+        "shortDescription": "s",
+        "fullDescription": "f",
+    }
+    assert fake.commits() == []
+    with pytest.raises(Refused):
+        play.update_listing("a.b", "en-GB", apply=False, title="t")
+    assert fake.commits() == []
+
+
 def test_ad_unit_preview_creates_nothing(fake, monkeypatch):
     monkeypatch.setattr(api, "paginate", lambda url, key, **k: [{"appId": "app"}] if key == "apps" else [])
     assert admob.create_ad_unit("app", "name", "banner", apply=False)["applied"] is False

@@ -154,7 +154,7 @@ def play_update_listing(
     full_description: str | None = None,
     cancel_in_review: bool = False,
 ) -> Any:
-    """改一种语言的商店标题、简短说明、完整说明并送审。"""
+    """改一种语言的商店标题、简短说明、完整说明并送审；还没有这种语言时新建（三样都要给）。"""
     return play.update_listing(
         package_name, language, apply, title, short_description, full_description, cancel_in_review
     )

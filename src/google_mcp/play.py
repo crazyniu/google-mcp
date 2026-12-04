@@ -235,8 +235,21 @@ def update_listing(
     what = f"update listing {package} {language}: {', '.join(patch)}"
     with _edit(package) as edit_id:
         root = f"{BASE}/{package}/edits/{edit_id}"
-        before = api.request("GET", f"{root}/listings/{language}")
-        api.request("PATCH", f"{root}/listings/{language}", json=patch)
+        try:
+            before = api.request("GET", f"{root}/listings/{language}")
+        except api.ApiError as e:
+            if e.status != 404:
+                raise
+            before = None
+        if before is None:
+            # 还没有这种语言：Play 的 listings.update（PUT）没有就建。新建的三样都要给，不留半份
+            missing = [k for k, v in values.items() if v is None]
+            if missing:
+                raise Refused(f"{language} 还没有商店文案，新建要三样都给，缺 {', '.join(missing)}")
+            what = f"create listing {package} {language}"
+            api.request("PUT", f"{root}/listings/{language}", json={"language": language, **patch})
+        else:
+            api.request("PATCH", f"{root}/listings/{language}", json=patch)
         if not apply:
             api.request("POST", f"{root}:validate")
             return {"applied": False, "validated": True, "change": what, "current": before, "new": patch}
